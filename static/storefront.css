@@ -123,6 +123,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-footer { border-top: 1px solid var(--line); background: white; }
 .footer-inner { display: flex; min-height: 84px; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 10px; }
 .footer-brand { color: var(--ink); font-size: 15px; }.footer-brand .brand-mark-image { width: 26px; height: 26px; }.footer-inner p { margin: 0; }
+.whatsapp-fab { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: grid; width: 56px; height: 56px; place-items: center; border: 2px solid rgba(255,255,255,.78); border-radius: 50%; background: #25d366; box-shadow: 0 8px 24px rgba(29,41,37,.22); transition: transform .18s, box-shadow .18s, background .18s; }
+.whatsapp-fab:hover { background: #20bd5a; box-shadow: 0 10px 28px rgba(29,41,37,.28); transform: translateY(-2px); }
+.whatsapp-fab:focus-visible { outline: 3px solid #86ae92; outline-offset: 4px; }
+.whatsapp-fab img { display: block; width: 28px; height: 28px; }
 .breadcrumbs { display: flex; gap: 10px; margin: 31px 0; color: var(--muted); font-size: 12px; }.breadcrumbs a:hover, .back-link:hover { color: var(--green); }
 .detail-layout { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 9%; max-width: 1000px; margin: 0 auto 80px; }
 .detail-art { position: relative; min-height: 440px; overflow: hidden; border-radius: 9px; background: #e7eee6; }
@@ -179,6 +183,8 @@ td small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px
   .catalogue-toolbar { align-items: flex-start; flex-direction: column; }.sort-control { align-self: flex-end; }.product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.product-art { min-height: 150px; }.product-info { padding: 12px; }.product-info h3 { font-size: 12px; }.product-description { min-height: 48px; font-size: 10px; }
   .newsletter-panel { align-items: stretch; flex-direction: column; gap: 18px; margin-bottom: 48px; padding: 25px 20px; }.newsletter-form { width: 100%; }.newsletter-form .button { gap: 8px; }
   .footer-inner { flex-wrap: wrap; padding: 17px 0; }.footer-inner p { width: 100%; order: 2; }.footer-inner > span { margin-left: auto; }
+  .whatsapp-fab { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 52px; height: 52px; }
+  .whatsapp-fab img { width: 26px; height: 26px; }
   .detail-layout { grid-template-columns: 1fr; gap: 27px; margin-bottom: 55px; }.detail-art { min-height: 300px; }
   .standard-page { margin: 37px auto 55px; }.standard-page > h1 { font-size: 36px; }.cart-layout { grid-template-columns: 1fr; gap: 16px; }.cart-list, .cart-summary { padding: 14px; }td, th { padding-right: 4px; padding-left: 4px; font-size: 10px; }.quantity-form { flex-wrap: wrap; }.quantity-form input { width: 46px; }
   .auth-card { margin: 40px auto 55px; padding: 25px 20px; }.account-card { flex-direction: column; }.inline-form { align-items: stretch; flex-direction: column; }.admin-form { flex-direction: column; }.admin-form input { width: 100%; }
