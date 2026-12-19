@@ -1,0 +1,6 @@
+The product photos in this folder are locally hosted copies of Unsplash photos,
+used as illustrative product imagery. The Unsplash License is available at:
+https://unsplash.com/license
+
+Photos are representative and may not show the exact make or model of the
+product listed.

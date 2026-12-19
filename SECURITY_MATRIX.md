@@ -1,0 +1,1 @@
+See PHASE1_REPORT.md section 3 for the Phase 1 matrix. Add Phase 2 rows (SQLi, XSS, CSRF, access control/IDOR, business logic, race conditions, mass assignment, open redirect, misconfiguration) as they are taught; defenses already exist in app.py (NAIVE=1 toggles SQLi, IDOR, XSS, no-CSRF, MD5).
