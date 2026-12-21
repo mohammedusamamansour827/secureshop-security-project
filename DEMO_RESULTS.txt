@@ -1,0 +1,17 @@
+﻿SecureShop | local Flask client | temporary SQLite | secure mode
+2026-12-21T22:23:12.2879020+02:00
+57f482526984407326f2de6ee8e2b1015ece1229
+Python 3.14.7
+app.py SHA256 F750BB0341B435786BAE677BE010650863DAAE9837B1024DE59CEA69E067554E
+templates_data.py SHA256 8F70D3F29A94E6C8AFEC254DB18D6EF71F62285FBCE66382CE27199FA5E567F2
+check_demo.py SHA256 36CF51B2A4D5C691922DCCA565FEE12B774CE4D83FFCF0AC0FFE90DC1083E236
+PASS D01 homepage headers and session cookie attributes
+PASS D02 registration, confirmation token cleared, Argon2id and login event
+PASS D03 profile ampersand escaped, role and credit unchanged
+PASS D04 catalogue, product and cart changes
+PASS D05 newsletter coupon printed by dev mailer
+PASS D06 paid order, ownership, history, credit debit and coupon consumption
+PASS D07 logout cleared user identity
+PASS D08 admin product and coupon creation
+PASS D09 admin removed disposable fixture from dashboard and database
+PASS D10 Phase 1 HOTP and TOTP reference vectors

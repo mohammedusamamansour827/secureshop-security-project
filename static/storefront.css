@@ -168,13 +168,17 @@ td small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero { min-height: 385px; }.hero-art { min-height: 385px; }.hero-copy { padding-left: 7%; }
   .device-screen { left: 30%; transform: scale(.85) rotate(-8deg); }.device-keyboard { left: 14%; transform: scale(.9) rotate(-8deg); }
-  .hero-art-label { right: 4%; font-size: 13px; }
+  .hero-art-label { display: none; }
   .detail-layout { gap: 5%; }.detail-art { min-height: 370px; }
 }
 @media (max-width: 680px) {
   .nav-shell, .page-shell, .footer-inner { width: min(100% - 30px, 560px); }
   .nav-shell { min-height: 66px; }.brand { font-size: 17px; }.brand-mark-image { width: 29px; height: 29px; }
-  .nav-links { gap: 14px; font-size: 11px; }.nav-cta { padding: 9px 10px; }.nav-form { display: none; }
+  .nav-shell { flex-wrap: wrap; justify-content: center; padding: 10px 0; gap: 6px; }
+  .nav-links { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+  .nav-links > a, .nav-logout { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+  .nav-cta { padding: 9px 10px; }
+  .admin-row, .standard-page { overflow-wrap: anywhere; }
   .hero { grid-template-columns: 1fr; margin-top: 18px; }.hero-copy { min-height: 340px; padding: 38px 28px 26px; }.hero h1 { font-size: 47px; }
   .hero-art { min-height: 260px; }.hero-orbit { width: 245px; height: 245px; }.orbit-two { width: 190px; height: 190px; }
   .device-screen { top: 25px; left: 35%; transform: scale(.68) rotate(-8deg); }.device-keyboard { bottom: 35px; left: 23%; transform: scale(.72) rotate(-8deg); }.device-mouse { right: 12%; bottom: 37px; transform: scale(.8) rotate(12deg); }.hero-art-label { top: 43%; right: 4%; font-size: 12px; }
