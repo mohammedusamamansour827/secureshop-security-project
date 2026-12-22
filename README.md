@@ -24,6 +24,11 @@ See the [coverage matrix](SECURITY_MATRIX.md), [attack evidence report](ATTACK_E
 ## Local Phase 2 demo checks
 With project dependencies installed, run `python check_demo.py` from the repository root. It uses a disposable database. Compare the ten checks with the [recorded results](DEMO_RESULTS.txt). These checks cover normal application behavior.
 
+## Paired attack evidence (naive vs secure)
+    $env:NAIVE="1"; .\.venv\Scripts\python.exe attack_evidence.py; Remove-Item Env:NAIVE   # naive build: attacks succeed
+    .\.venv\Scripts\python.exe attack_evidence.py                                            # secure build: attacks fail
+Each run writes its JSON record to `evidence/`. See the [evidence report](ATTACK_EVIDENCE_REPORT.md). Local test client only; never run with `NAIVE=1` on a real deployment.
+
 ## Phase 1 tests
     python test_phase1.py   # 38 checks: Argon2id, HOTP/TOTP, MFA, location, 2FA logic, business rules, workflow, anomaly detection
     python test_naive.py    # naive build: shows each attack working (VULNERABLE)

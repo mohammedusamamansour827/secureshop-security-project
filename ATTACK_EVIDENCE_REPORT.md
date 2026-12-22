@@ -1,32 +1,81 @@
 # SecureShop attack evidence report
 
-**Status — Partial.** Ten defensive checks passed. No paired attack result has been verified for this report. The [coverage matrix](SECURITY_MATRIX.md) identifies the scope of each observation. The Phase 1 report describes expected results, which require supporting records before they can count as observed results.
+**CET431 · Phase 2 · Paired naive vs secure results**
 
-## Method and provenance
+## Summary
 
-The Flask test client ran in secure mode against a new temporary SQLite database. The [run record](DEMO_RESULTS.txt) identifies the local time, base revision, Python version and exact working files by SHA-256. The working files include changes beyond that revision. From the repository root in PowerShell, run `.\.venv\Scripts\python.exe check_demo.py` with the project dependencies installed. Compare the output with the saved record. Assertions stop execution on failure.
+The same attack set was run against two builds of the same code:
 
-| ID | Observation | Boundary of the evidence |
+- **Naive build** (`NAIVE=1`): the deliberately vulnerable paths enabled in `app.py`.
+- **Secure build** (default): the defended application.
+
+Raw records: [evidence/attack_naive.json](evidence/attack_naive.json) and [evidence/attack_secure.json](evidence/attack_secure.json).
+
+| Topic group | Naive build | Secure build |
 |---|---|---|
-| D01 | Homepage returned nosniff, DENY, no-store, same-origin referrer policy and a frame-ancestors restriction. Cookie included HttpOnly and SameSite=Lax. | Local HTTP response only. Browser enforcement and TLS were outside scope. |
-| D02 | A new customer confirmed the account, cleared the confirmation token, logged in and generated a login event. Stored password had the Argon2id prefix. | No lockout, step-up or alert behavior measured. |
-| D03 | The profile displayed an encoded ampersand. Role and balance remained unchanged. | One ordinary profile update. |
-| D04 | Catalogue and detail showed Laptop Stand. Cart quantities followed 1, 2, 0 and 1. | Normal cart operations. |
-| D05 | The development console supplied the new subscriber's coupon. | Local development delivery only. |
-| D06 | A 10% discount reduced 2,500 minor units to 2,250. The debit matched, remaining coupon uses reached zero and the customer's paid order appeared in history. | One customer and one sequential checkout. |
-| D07 | Logout removed uid from the test client's session. | Current session only. |
-| D08 | A signed-in administrator created a product and coupon visible on the dashboard. | Authorized operations only. |
-| D09 | Admin removed a disposable user from the dashboard and database. | Synthetic user without orders. |
-| D10 | HOTP counters 0 and 1 and the SHA-1 TOTP reference at 59 seconds matched. | Reference vectors only. |
+| Attack rows with a naive variant (S01, S03, S05, S09–S13, S15–S18; S16 has two rows) | 13 of 13 succeed | 0 of 13 succeed |
+| Attack rows with no naive variant (S14 role access, S19 headers) | not varied in naive build | blocked / no difference |
 
-## Evidence outstanding
+Totals from the two runs: **naive, 13 of 13 attack rows succeed; secure, 0 of 13 succeed.** S14 and S19 are explained below.
 
-For each applicable feature under S01–S19, retain the original course-lab records linking the naive and secure observations to the same requirement. Record the build, time, expected outcome, actual outcome and artifact reference for each side. Mark unobserved or inconclusive cases explicitly. Remove session values, passwords, codes and personal data from shared copies. Link confirmed deviations to the [Red Team report](RED_TEAM_REPORT.md).
+## How to reproduce
 
-The presence of a control or a build switch does not establish that both outcomes were demonstrated. No attack success rate or overall security rating can be calculated from this run.
+From the repository root, with dependencies installed:
 
-## Installation and layout observations
+```powershell
+$env:NAIVE="1"; .\.venv\Scripts\python.exe attack_evidence.py; Remove-Item Env:NAIVE
+.\.venv\Scripts\python.exe attack_evidence.py
+```
 
-A fresh Python 3.14 virtual environment installed requirements.txt and passed D01 through D10 using the working copy. The database was temporary. This does not verify a separate Git clone.
+Each run uses a new temporary database, so it does not touch `shop.db`. Each run writes its JSON record to `evidence/`.
 
-Edge rendered the [desktop catalogue](catalogue-1366.png) at 1366 by 900. A [390 by 844 layout fixture](catalogue-390.png) used the rendered storefront HTML and local assets. Both the document width and scroll width measured 390 CSS pixels. The navigation wraps and decorative copy overlaps the monitor illustration. This covers the catalogue only, without touch interaction or other devices.
+## Results
+
+| Topic | Attack | Naive result | Secure result | Defense location |
+|---|---|---|---|---|
+| S01 Password storage | Inspect stored credential | Unsalted MD5 hex (32 chars) | Argon2id | `hash_pw`, `check_pw` |
+| S03 TOTP | 25 wrong OTP guesses in one session | Not locked | Locked after 5 failures (server-side counter) | `verify`, `otp_locked` |
+| S05 MFA | Logged-in session disables MFA with no password or code | MFA disabled | MFA stays enabled | `mfa_disable` |
+| S09 Business rules | Checkout with quantity -5 | Store credit rises 10000 → 22500 | Quantity rejected, credit unchanged | `cart_set`, `checkout` |
+| S10 Workflow | Cancel an order after it shipped | Status becomes `cancelled` | Status stays `shipped` | `order_cancel`, `FLOW` |
+| S11 SQL injection | Search `' OR '1'='1` | 12 products returned (all) | 0 products returned | `index` (bound parameters) |
+| S12 XSS | Store `<script>` in display name | Rendered unescaped | Escaped | Jinja autoescape, `account.html` |
+| S13 CSRF | Cart change with no token | Cart changed (HTTP 302) | HTTP 400, cart unchanged | `csrf_protect` |
+| S15 Order ownership | Read victim's order by ID | HTTP 200, order shown | HTTP 404 | `order` (user_id bound) |
+| S16 Concurrent updates | Cancel one order twice, sequentially | Refund 5000 on a 2500 order | Refund 2500 (one refund) | `order_cancel` transaction |
+| S16 Concurrent updates | Two simultaneous cancels, two threads | Refund 5000 on a 2500 order | Refund 2500 (one refund) | `order_cancel` transaction |
+| S17 Mass assignment | Submit `role=admin` and `credit=999999` | role=admin, credit=999999 | role=user, credit=10000 | `account` (name only) |
+| S18 Redirects | Login with `next=https://evil.example/` | Redirects to evil.example | Redirects to `/` | `safe_next` |
+| S14 Role access | Ordinary user opens `/admin` | Not separately varied in naive build | HTTP 403 | `admin_required` |
+| S19 Configuration | Security headers and 404 page | Same as secure | Same as naive | `headers`, `err`, `crash` |
+
+Notes:
+- **S16:** the naive double refund shows as 5000 on a 2500 order. The secure build's 2500 is one legitimate refund, so it is recorded as failed. The concurrent test uses two threads with a barrier; with SQLite and the Python GIL, the interleaving is not guaranteed, so the sequential case is the stronger evidence.
+- **S14 and S19:** the naive build has no separate branch for these. The secure result is recorded because the defense is the same in both builds. Such a comparison shows no difference, which is expected: these defenses are not switched by `NAIVE`.
+- **S05 and S03:** the naive MFA-disable test uses a session that is fully logged in with a valid TOTP. The earlier version of the script attempted it from a half-logged-in session, which is not a fair comparison, and was corrected.
+
+## Changes made for the paired comparison
+
+Two naive-only branches were added to `app.py`, following the existing `NAIVE` pattern:
+
+- `safe_next`: when `NAIVE=1`, any destination is accepted (open redirect).
+- `account`: when `NAIVE=1`, submitted `role` and `credit` fields are bound to the user row (mass assignment).
+
+The secure path is unchanged. Phase 1 and demo checks were re-run after the change: Phase 1 38/38, demo checks D01–D10 pass.
+
+## Not yet covered by the script
+
+These topics are in the matrix but have no paired attack run yet:
+
+- **S02 Authentication lifecycle, S04 HOTP expiry, S06 location, S07 pending state, S08 anomaly alerts:** the secure controls are verified by `test_phase1.py`. Naive counterparts exist only for some of them.
+- **Browser-level CSRF:** the script removes the token server-side. It does not host a cross-site page, so it does not test SameSite behavior in a real browser.
+- **Browser-level XSS and clickjacking:** the script checks the stored payload in the HTML response, not execution in a browser.
+- **Lab tool evidence:** exercises from the course labs were not run here.
+
+## Evidence still needed from the team
+
+- Screenshots of the paired results (naive and secure), taken with Win + Shift + S.
+- Any lab-exercise records, with the same request for both builds.
+- Browser-based XSS and CSRF evidence, if the course requires it.
+
+Link confirmed deviations to the [Red Team report](RED_TEAM_REPORT.md).
