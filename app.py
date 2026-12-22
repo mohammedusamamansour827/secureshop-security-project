@@ -1,9 +1,10 @@
 """SecureShop - CET431 project. Set NAIVE=1 to enable deliberately vulnerable
 code paths (search SQLi, order IDOR, unescaped name, no CSRF) for the
 "attack works on naive implementation" evidence. NEVER deploy with NAIVE=1."""
-import os, re, secrets, sqlite3, time
+import os, re, secrets, smtplib, sqlite3, ssl, time
 from functools import wraps
 from urllib.parse import urlparse
+from email.message import EmailMessage
 from flask import (Flask, g, request, session, redirect, url_for, flash, abort,
                    render_template)
 from jinja2 import DictLoader, ChoiceLoader
@@ -117,6 +118,59 @@ def safe_next(url):  # open-redirect defence: local paths only
     return url if url and not p.netloc and not p.scheme and url.startswith("/") and not url.startswith("//") else "/"
 
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
+
+class MailDeliveryError(Exception):
+    pass
+
+def public_url(path):
+    base = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5000").strip().rstrip("/")
+    parsed = urlparse(base)
+    if (parsed.scheme not in ("http", "https") or not parsed.netloc
+            or parsed.username or parsed.password or parsed.query or parsed.fragment
+            or parsed.path not in ("", "/")):
+        raise MailDeliveryError("APP_BASE_URL must be an absolute HTTP(S) origin.")
+    return base + path
+
+def send_email(recipient, subject, body, dev_message):
+    username = os.environ.get("SMTP_USERNAME", "").strip()
+    password = os.environ.get("SMTP_APP_PASSWORD", "").strip().replace(" ", "")
+    if not username and not password:
+        print(f"[DEV MAIL] {dev_message}")
+        return False
+    if not username or not password:
+        raise MailDeliveryError("SMTP_USERNAME and SMTP_APP_PASSWORD must both be configured.")
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587"))
+        if not 1 <= port <= 65535:
+            raise ValueError
+    except ValueError as ex:
+        raise MailDeliveryError("SMTP_PORT must be a valid TCP port.") from ex
+
+    message = EmailMessage()
+    message["From"] = os.environ.get("MAIL_FROM", username).strip()
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    try:
+        with smtplib.SMTP(os.environ.get("SMTP_HOST", "smtp.gmail.com").strip(),
+                          port, timeout=10) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=ssl.create_default_context())
+            smtp.ehlo()
+            smtp.login(username, password)
+            smtp.send_message(message)
+    except (OSError, smtplib.SMTPException) as ex:
+        raise MailDeliveryError("SMTP email delivery failed.") from ex
+    return True
+
+def confirmation_message(token):
+    link = public_url(url_for("confirm", tok=token))
+    return (
+        "Confirm your SecureShop account\n\n"
+        f"Open this link to confirm your email address: {link}\n\n"
+        "If you did not create this account, you can ignore this message."
+    )
+
 def strong(pw): return len(pw) >= 10 and re.search(r"[A-Za-z]", pw) and re.search(r"\d", pw)
 def pos_int(v, lo=1, hi=99):
     try: n = int(v)
@@ -154,10 +208,18 @@ def register():
         tok = secrets.token_urlsafe(32)
         try:
             db().execute("INSERT INTO users(email,pw,name,token) VALUES(?,?,?,?)", (e, hash_pw(p), n, tok))
-            print(f"[DEV MAIL] confirm link: /confirm/{tok}")   # replace with SMTP in production
-            flash("Account created. Check your email to confirm. (Dev: link printed in server console.)")
         except sqlite3.IntegrityError:
-            flash("Account created. Check your email to confirm.")  # same message: no user enumeration
+            pass
+        else:
+            try:
+                body = confirmation_message(tok)
+                send_email(e, "Confirm your SecureShop account", body,
+                           f"confirm link: {public_url(url_for('confirm', tok=tok))}")
+            except MailDeliveryError as ex:
+                db().execute("DELETE FROM users WHERE email=? AND confirmed=0 AND token=?", (e, tok))
+                app.logger.error("Account confirmation email failed (%s).", type(ex).__name__)
+        flash("If this address can be registered, confirmation instructions will be sent. "
+              "If you do not receive them, check the address or try again later.")
         return redirect(url_for("login"))
     return render_template("register.html")
 
@@ -448,9 +510,24 @@ def verify():
             flash("Invalid code.")
         session["pre"] = pre
         step = pre["steps"][0]
-    if step == "hotp":
+    if step == "hotp" and not pre.get("hotp_sent"):
         u = d.execute("SELECT * FROM users WHERE id=?", (pre["uid"],)).fetchone()
-        print(f"[DEV MAIL] new-location code for {u['email']}: {hotp(bytes.fromhex(u['hotp_key']), u['hotp_counter'])}")
+        code = hotp(bytes.fromhex(u["hotp_key"]), u["hotp_counter"])
+        try:
+            send_email(
+                u["email"],
+                "SecureShop sign-in verification code",
+                f"Your SecureShop verification code is {code}.\n\n"
+                "Enter it on the sign-in verification page. If you did not try to sign in, "
+                "change your password and contact the store administrator.",
+                f"new-location code for {u['email']}: {code}",
+            )
+        except MailDeliveryError as ex:
+            app.logger.error("New-location verification email failed (%s).", type(ex).__name__)
+            flash("We could not send your verification email. Refresh this page to retry.")
+        else:
+            pre["hotp_sent"] = True
+            session["pre"] = pre
     return render_template("verify.html", step=step)
 
 @app.route("/mfa/setup", methods=["GET", "POST"])
