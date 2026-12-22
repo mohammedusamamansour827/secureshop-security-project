@@ -114,6 +114,7 @@ def admin_required(f):
     return w
 
 def safe_next(url):  # open-redirect defence: local paths only
+    if NAIVE: return url or "/"   # VULNERABLE: open redirect, any destination accepted
     p = urlparse(url or "")
     return url if url and not p.netloc and not p.scheme and url.startswith("/") and not url.startswith("//") else "/"
 
@@ -347,6 +348,9 @@ def account():
         if not n: flash("Name required.")
         else:   # mass-assignment defence: ONLY the name field is updatable; role/credit never read from the form
             db().execute("UPDATE users SET name=? WHERE id=?", (n, user()["id"])); flash("Profile updated."); g.pop("u", None)
+            if NAIVE:   # VULNERABLE: mass assignment, submitted role/credit fields bound to the user row
+                for f in ("role", "credit"):
+                    if f in request.form: db().execute(f"UPDATE users SET {f}=? WHERE id=?", (request.form[f], user()["id"]))
         return redirect(url_for("account"))
     orders = db().execute("SELECT * FROM orders WHERE user_id=? ORDER BY id DESC", (user()["id"],)).fetchall()
     return render_template("account.html", orders=orders, naive=NAIVE, safe_name=Markup(user()["name"]))

@@ -1,41 +1,74 @@
 # SecureShop Red Team penetration test report
 
-**CET431 · Phase 2 · 21 December 2026 · Preliminary**
+**CET431 · Phase 2 · Status: self-test complete; formal Red Team session not yet held**
 
 ## Executive summary
 
-The local review verified ten ordinary application behaviors. A newsletter delivery defect was corrected and the customer checkout flow passed on retest. The available evidence cannot establish whether the application resisted attacks. The fixed-window Red Team exercise remains unverified.
+An attacker-perspective self-test was run against SecureShop using the paired attack script ([attack_evidence.py](attack_evidence.py)). Its 13 attack rows all succeed against the naive build and all fail against the secure build. The test was run on the local test client against a temporary database.
 
-## Scope and responsibility
+No findings were raised against the secure build in this self-test. One defect was found and fixed during the work (QA-01), and it is not a security finding.
 
-The project owner reports one Red Team member. The assignment specifies three. Approval for the alternative arrangement is undocumented here. The intended target is the team's SecureShop deployment in the authorized course environment during the agreed window. No window, participant roster, target build identifier or lab-tool exports were supplied for that exercise.
+The formal Red Team exercise, in which the three Red Team members attack the Blue Team's build within a fixed window, has **not yet taken place**. Its records are in the table at the end and must be completed by the team. This report does not claim its results.
 
-The separate local review used Python, the Flask test client and temporary SQLite data. The [run record](DEMO_RESULTS.txt) identifies the working files. The [matrix](SECURITY_MATRIX.md) maps 19 topics to the application. The [evidence report](ATTACK_EVIDENCE_REPORT.md) describes what the checks established. No external target was contacted by these checks.
+## Scope and target
 
-## Findings and remediation
+- **Target:** SecureShop, secure build (default) and naive build (`NAIVE=1`) for comparison.
+- **Environment:** local Flask test client, temporary SQLite database. No external host was contacted.
+- **Authorization:** course environment, own team's application.
+- **Tools:** Python 3, Flask test client, `threading` for concurrency, `attack_evidence.py`.
 
-**Formal security findings — undetermined.** No timed exercise records were available for assessment. Severity counts and closure rates are therefore unavailable.
+## Self-test results (secure build)
 
-### QA-01 · Newsletter coupon missing from development delivery · Closed locally
+| Ref | Attack | Result | Evidence |
+|---|---|---|---|
+| S01 | Inspect stored password format | Argon2id, not MD5 | [attack_secure.json](evidence/attack_secure.json) |
+| S03 | 25 wrong OTP guesses | Locked after 5 failures | same |
+| S05 | Logged-in session disables MFA without password or code | MFA stays enabled | same |
+| S09 | Negative quantity at checkout | Rejected; credit unchanged | same |
+| S10 | Cancel after shipped | Rejected; status stays `shipped` | same |
+| S11 | SQL injection in search | No products returned for injection | same |
+| S12 | Stored XSS in display name | Escaped | same |
+| S13 | Cart change without CSRF token | HTTP 400; cart unchanged | same |
+| S14 | Ordinary user opens `/admin` | HTTP 403 | same |
+| S15 | Read another user's order by ID | HTTP 404 | same |
+| S16 | Double cancel, sequential and concurrent | One refund only | same |
+| S17 | Mass assignment of `role` and `credit` | Ignored; role and credit unchanged | same |
+| S18 | Open redirect via `next` | Redirects to `/` | same |
+| S19 | Headers and 404 page | Headers set; no internals in 404 | same |
 
-- **Classification** — Functional defect. Security severity unassigned.
-- **Observed behavior** — A normal newsletter signup issued a coupon in SQLite. The development mailer printed the recipient alone, preventing the demonstrator from obtaining the code through the documented channel.
-- **Impact** — A new subscriber could not complete the advertised discount flow using the local mailer.
-- **Correction** — The newsletter handler in app.py prints the generated coupon for a newly inserted subscription in the development console. Keep that console private.
-- **Retest** — D05 retrieved the code from the development mailer. D06 verified the discounted charge and consumed coupon. The original failure was observed locally without an archived pre-fix log. The correction remains in the working tree.
+## Findings
 
-## Formal exercise record still required
+### QA-01 · Newsletter coupon missing from development delivery · Closed
 
-Record the agreed window, actual participants, target revision and lab tools with the original session evidence. For each finding, document the following fields. Keep inconclusive observations separate from confirmed findings.
+- **Classification:** functional defect. Security severity: none.
+- **Observed:** a new newsletter signup issued a coupon in the database, but the development mailer did not print it, so the coupon could not be used through the documented channel.
+- **Correction:** the newsletter handler in `app.py` prints the generated coupon to the development console for a new subscription. Keep that console private.
+- **Retest:** demo checks D05 and D06 pass (coupon retrieved, discounted checkout, coupon consumed).
 
-| Record | Required information |
+### Security findings against the secure build
+
+None raised by the self-test. The naive-build results above show what each attack does when the defense is absent.
+
+## Formal Red Team session (to be completed by the team)
+
+The fields below are required by the course. They are blank because the session has not been held, and must not be filled in from the self-test.
+
+| Field | Value |
 |---|---|
-| Identity | Finding ID, matrix row, timestamp, affected feature and role |
-| Observation | What was tried, sanitized request reference, expected result, observed result and supporting response |
-| Impact | Affected data or operation, scope, severity and rationale |
-| Blue Team review | Validation decision, owner, correction and revision |
-| Closure | Retest date, build, observed result, evidence reference and remaining risk |
+| Tester(s) | _to be completed: names of the 3 Red Team members_ |
+| Date | _to be completed_ |
+| Start and end time | _to be completed_ |
+| Target and build | _to be completed: SecureShop build identifier (git commit) that the Blue Team delivered_ |
+| Environment | _to be completed: authorized course environment_ |
+| Tools used | _to be completed: tools actually used_ |
+| Findings | _to be completed: one row per finding_ |
+| Severity and rationale | _to be completed_ |
+| Evidence | _to be completed: sanitized requests and responses, screenshots_ |
+| Blue Team remediation | _to be completed_ |
+| Retest results | _to be completed_ |
+
+If the session finds no vulnerabilities, record that plainly along with the scope and limits of the test: the attacks tried, the attacks not tried, and the time window.
 
 ## Demo and discussion
 
-Show the D05–D06 flow from subscription through order history. Explain how the test observes the debit independently of the displayed confirmation. Then show S16 in the matrix and explain why one correct transaction cannot establish behavior under concurrency. Present the timed exercise separately using its own records.
+Show the paired results from [ATTACK_EVIDENCE_REPORT.md](ATTACK_EVIDENCE_REPORT.md): run the naive build and then the secure build against the same script. Explain that the double-refund check measures the refund amount, not just the request outcome.

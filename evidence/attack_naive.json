@@ -1,0 +1,107 @@
+[
+  {
+    "mode": "naive",
+    "topic": "S01 Password storage",
+    "attack": "Inspect stored credential format",
+    "attack_succeeded": true,
+    "detail": "stored value format: unsalted MD5 hex"
+  },
+  {
+    "mode": "naive",
+    "topic": "S11 SQL injection",
+    "attack": "Search q=' OR '1'='1 returns every product",
+    "attack_succeeded": true,
+    "detail": "no-match search shows 0 products; injected search shows 12"
+  },
+  {
+    "mode": "naive",
+    "topic": "S12 XSS",
+    "attack": "Store <script> in display name, check raw output",
+    "attack_succeeded": true,
+    "detail": "payload rendered unescaped"
+  },
+  {
+    "mode": "naive",
+    "topic": "S13 CSRF",
+    "attack": "POST /cart/set with no CSRF token",
+    "attack_succeeded": true,
+    "detail": "HTTP 302; cart changed"
+  },
+  {
+    "mode": "naive",
+    "topic": "S15 Order ownership",
+    "attack": "Attacker reads victim order #1 by ID",
+    "attack_succeeded": true,
+    "detail": "HTTP 200"
+  },
+  {
+    "mode": "naive",
+    "topic": "S09 Business rules",
+    "attack": "Negative quantity at checkout",
+    "attack_succeeded": true,
+    "detail": "store credit 10000 -> 22500"
+  },
+  {
+    "mode": "naive",
+    "topic": "S10 Workflow",
+    "attack": "Cancel an order after it has shipped",
+    "attack_succeeded": true,
+    "detail": "order status now 'cancelled'"
+  },
+  {
+    "mode": "naive",
+    "topic": "S16 Concurrent updates",
+    "attack": "Cancel same order twice sequentially",
+    "attack_succeeded": true,
+    "detail": "refund credited 5000 for order total 2500 (one refund = total; more = double refund)"
+  },
+  {
+    "mode": "naive",
+    "topic": "S16 Concurrent updates",
+    "attack": "Two simultaneous cancels of one order",
+    "attack_succeeded": true,
+    "detail": "refund 5000 for order total 2500 (one refund = total; more = double refund)"
+  },
+  {
+    "mode": "naive",
+    "topic": "S14 Role access",
+    "attack": "Ordinary user opens /admin",
+    "attack_succeeded": false,
+    "detail": "HTTP 403"
+  },
+  {
+    "mode": "naive",
+    "topic": "S17 Mass assignment",
+    "attack": "Submit role=admin and credit=999999 with profile update",
+    "attack_succeeded": true,
+    "detail": "role=admin credit=999999"
+  },
+  {
+    "mode": "naive",
+    "topic": "S18 Redirects",
+    "attack": "Login with next=https://evil.example/",
+    "attack_succeeded": true,
+    "detail": "Location: https://evil.example/"
+  },
+  {
+    "mode": "naive",
+    "topic": "S19 Configuration",
+    "attack": "Check security headers and 404 page for internals",
+    "attack_succeeded": false,
+    "detail": "headers present=True; internals leaked=False"
+  },
+  {
+    "mode": "naive",
+    "topic": "S03 TOTP",
+    "attack": "25 wrong OTP guesses in one session",
+    "attack_succeeded": true,
+    "detail": "account locked after guesses: False"
+  },
+  {
+    "mode": "naive",
+    "topic": "S05 MFA",
+    "attack": "Logged-in session disables MFA with no password and no code",
+    "attack_succeeded": true,
+    "detail": "session established=True; mfa_enabled now 0"
+  }
+]
