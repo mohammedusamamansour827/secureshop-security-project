@@ -287,7 +287,8 @@ def newsletter():
         code = "NL" + secrets.token_hex(4).upper()
         c = db().execute("INSERT OR IGNORE INTO newsletter VALUES(?,?)", (e, code)).rowcount
         if c: db().execute("INSERT INTO coupons(code,pct,uses_left,owner,min_total) VALUES(?,?,1,?,1000)", (code, 10, e))   # bound to the subscriber's email   # one coupon per email
-        print(f"[DEV MAIL] newsletter coupon for {e}")
+        if c:
+            print(f"[DEV MAIL] newsletter coupon for {e}: {code}")
     flash("Thanks! If this address is new, a coupon was emailed. (Dev: see console.)")
     return redirect("/")
 

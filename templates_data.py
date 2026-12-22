@@ -27,6 +27,7 @@ T = {
     {% block b %}{% endblock %}
   </main>
   <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="/" aria-label="SecureShop home"><img class="brand-mark-image" src="{{url_for('static', filename='safe-shop-mark.png')}}" alt=""><span>secure<span class="brand-accent">shop</span></span></a><p>Thoughtful tech. Secure checkout. A better everyday.</p><span>&copy; SecureShop</span></div></footer>
+  <a class="whatsapp-fab" href="https://wa.me/201501052005?text=Hello%2C%20I%20need%20help%20with%20SecureShop." target="_blank" rel="noopener noreferrer" aria-label="Contact SecureShop on WhatsApp"><img src="{{url_for('static', filename='whatsapp.svg')}}" alt="" width="28" height="28"></a>
 </body>
 </html>""",
     "index.html": """{% extends 'base.html' %}
